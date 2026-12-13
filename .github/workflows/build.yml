@@ -70,6 +70,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # ابزار unzip رو نصب می‌کنیم چون مرحله‌ی نصب Flutter روی ویندوز بهش نیاز داره
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
