@@ -1,0 +1,22 @@
+name: study_app
+description: اپ دستیار دانشگاه - آزمون از روی فایل سؤال، نمودار پیشرفت و مدیریت درس‌ها
+publish_to: 'none'
+version: 0.2.0+2
+
+environment:
+  sdk: ^3.3.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # انتخاب فایل سؤال‌ها از حافظه (ویندوز و اندروید)
+  file_picker: ^8.1.2
+  # ذخیره‌ی ساده‌ی داده‌ها روی خود دستگاه
+  shared_preferences: ^2.2.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

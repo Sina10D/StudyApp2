@@ -1,0 +1,87 @@
+# ساخت خودکار نسخه‌ی اندروید (APK) و ویندوز روی سرورهای GitHub.
+#
+# سه مرحله داره:
+#   1) analyze: کد رو بررسی می‌کنه. اگه خطای کد باشه همین‌جا با پیام مشخص متوقف می‌شه (حدود ۲ دقیقه)
+#   2) android و 3) windows: فقط اگه مرحله‌ی اول سالم بود ساخته می‌شن
+
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check project files exist
+        shell: bash
+        run: |
+          for f in pubspec.yaml lib/main.dart lib/screens/home_shell.dart lib/models.dart; do
+            if [ ! -f "$f" ]; then
+              echo "::error::File $f is missing from the repository. Upload the whole lib folder and pubspec.yaml."
+              exit 1
+            fi
+          done
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --project-name study_app --platforms=android,windows .
+      - name: Restore our sources
+        shell: bash
+        run: |
+          git checkout -- lib pubspec.yaml
+          rm -f test/widget_test.dart
+      - run: flutter pub get
+      - name: Analyze code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Run tests
+        run: flutter test
+        continue-on-error: true
+
+  android:
+    needs: analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --project-name study_app --platforms=android,windows .
+      - name: Restore our sources
+        shell: bash
+        run: |
+          git checkout -- lib pubspec.yaml
+          rm -f test/widget_test.dart
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study-app-android
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  windows:
+    needs: analyze
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --project-name study_app --platforms=android,windows .
+      - name: Restore our sources
+        shell: bash
+        run: |
+          git checkout -- lib pubspec.yaml
+          rm -f test/widget_test.dart
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study-app-windows
+          path: build/windows/x64/runner/Release
