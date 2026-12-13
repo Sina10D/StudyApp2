@@ -58,6 +58,15 @@ jobs:
         run: |
           git checkout -- lib pubspec.yaml
           rm -f test/widget_test.dart
+      # یکی از کتابخانه‌ها نسخه‌ی جدیدتر اندروید (compileSdk 36) می‌خواد
+      - name: Raise compileSdk to 36
+        shell: bash
+        run: |
+          f=android/app/build.gradle.kts
+          [ -f "$f" ] || f=android/app/build.gradle
+          sed -i -E 's/compileSdk(Version)?[[:space:]]*=?[[:space:]]*flutter\.compileSdkVersion/compileSdk = 36/' "$f"
+          printf '\nandroid.suppressUnsupportedCompileSdk=36\n' >> android/gradle.properties
+          grep -n "compileSdk" "$f"
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
