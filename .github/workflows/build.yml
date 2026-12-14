@@ -64,9 +64,13 @@ jobs:
         run: |
           f=android/app/build.gradle.kts
           [ -f "$f" ] || f=android/app/build.gradle
-          sed -i -E 's/compileSdk(Version)?[[:space:]]*=?[[:space:]]*flutter\.compileSdkVersion/compileSdk = 36/' "$f"
+          echo "--- BEFORE ---"
+          grep -n -i "compileSdk" "$f" || echo "no compileSdk line found"
+          # هر خطی که با compileSdk شروع بشه، به هر شکلی، با مقدار ۳۶ جایگزین می‌شه
+          sed -i -E 's/^([[:space:]]*)compileSdk(Version)?([[:space:]]*=)?[[:space:]]*.*$/\1compileSdk = 36/' "$f"
+          echo "--- AFTER ---"
+          grep -n -i "compileSdk" "$f"
           printf '\nandroid.suppressUnsupportedCompileSdk=36\n' >> android/gradle.properties
-          grep -n "compileSdk" "$f"
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
