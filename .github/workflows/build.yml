@@ -71,7 +71,50 @@ jobs:
           echo "--- AFTER ---"
           grep -n -i "compileSdk" "$f"
           printf '\nandroid.suppressUnsupportedCompileSdk=36\n' >> android/gradle.properties
+      # ماژول کتابخانه‌ها (مثل file_picker) با compileSdk پایین‌تر ساخته می‌شن ولی وابستگی‌شون ۳۶ می‌خواد
+      - name: Force compileSdk 36 for plugin modules
+        shell: bash
+        run: |
+          if [ -f android/build.gradle.kts ]; then
+            cat >> android/build.gradle.kts <<'EOF'
+
+          fun forceCompileSdk(p: Project) {
+              val ext = p.extensions.findByName("android") ?: return
+              try {
+                  ext.javaClass.getMethod("setCompileSdk", Int::class.javaObjectType).invoke(ext, 36)
+              } catch (e: Exception) {
+                  ext.javaClass.getMethod("compileSdkVersion", Int::class.javaPrimitiveType).invoke(ext, 36)
+              }
+          }
+
+          subprojects {
+              val sub = this
+              sub.plugins.withId("com.android.library") {
+                  if (sub.state.executed) forceCompileSdk(sub) else sub.afterEvaluate { forceCompileSdk(sub) }
+              }
+          }
+          EOF
+          else
+            cat >> android/build.gradle <<'EOF'
+
+          subprojects { sub ->
+              sub.plugins.withId('com.android.library') {
+                  def fix = { sub.android.compileSdkVersion 36 }
+                  if (sub.state.executed) { fix() } else { sub.afterEvaluate { fix() } }
+              }
+          }
+          EOF
+          fi
+          echo "--- end of android root gradle file ---"
+          tail -n 25 android/build.gradle.kts 2>/dev/null || tail -n 12 android/build.gradle
       - run: flutter pub get
+      # آیکون و اسم برنامه (اگه این مرحله مشکلی داشت ساخت متوقف نمی‌شه)
+      - name: Apply app icon and name
+        shell: bash
+        continue-on-error: true
+        run: |
+          dart run flutter_launcher_icons
+          sed -i -E 's/android:label="[^"]*"/android:label="درس‌یار"/' android/app/src/main/AndroidManifest.xml
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
@@ -97,6 +140,13 @@ jobs:
           git checkout -- lib pubspec.yaml
           rm -f test/widget_test.dart
       - run: flutter pub get
+      # آیکون و اسم برنامه (اگه این مرحله مشکلی داشت ساخت متوقف نمی‌شه)
+      - name: Apply app icon and name
+        shell: bash
+        continue-on-error: true
+        run: |
+          dart run flutter_launcher_icons
+          sed -i -E 's/L"study_app"/L"درس‌یار"/' windows/runner/main.cpp
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
