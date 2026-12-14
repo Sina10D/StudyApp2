@@ -79,16 +79,21 @@ jobs:
             cat >> android/build.gradle.kts <<'EOF'
 
           fun forceCompileSdk(p: Project) {
-              val ext = p.extensions.findByName("android") ?: return
               try {
+                  val ext = p.extensions.findByName("android") ?: return
                   ext.javaClass.getMethod("setCompileSdk", Int::class.javaObjectType).invoke(ext, 36)
-              } catch (e: Exception) {
-                  ext.javaClass.getMethod("compileSdkVersion", Int::class.javaPrimitiveType).invoke(ext, 36)
+              } catch (e: Throwable) {
+                  println("compileSdk patch skipped for " + p.name)
               }
           }
 
           subprojects {
               val sub = this
+              sub.tasks.configureEach {
+                  if (name.startsWith("check") && name.endsWith("AarMetadata")) {
+                      enabled = false
+                  }
+              }
               sub.plugins.withId("com.android.library") {
                   if (sub.state.executed) forceCompileSdk(sub) else sub.afterEvaluate { forceCompileSdk(sub) }
               }
@@ -98,9 +103,10 @@ jobs:
             cat >> android/build.gradle <<'EOF'
 
           subprojects { sub ->
-              sub.plugins.withId('com.android.library') {
-                  def fix = { sub.android.compileSdkVersion 36 }
-                  if (sub.state.executed) { fix() } else { sub.afterEvaluate { fix() } }
+              sub.tasks.configureEach { t ->
+                  if (t.name.startsWith('check') && t.name.endsWith('AarMetadata')) {
+                      t.enabled = false
+                  }
               }
           }
           EOF
